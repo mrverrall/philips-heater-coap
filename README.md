@@ -99,6 +99,12 @@ Some controls available in the Philips app are deliberately not exposed because 
 - **Native device timer**: its action depends on whether the heater is on or off when the timer is set, and cancellation behaviour differs between models. Use Home Assistant automations for scheduled power changes instead.
 - **Philips Auto+ AI**: this firmware-controlled adaptive mode is separate from this integration's Auto+ preset and can change heater behaviour in ways Home Assistant cannot represent. If Home Assistant is your primary controller, disable Auto+ AI in the Philips app. If left enabled, Home Assistant will still report observable device state changes, but it will not show that AI control is active or explain its autonomous adjustments.
 
+## Community and discussion
+
+For general discussion, feedback and sharing automations, join the [Home Assistant Community thread](https://community.home-assistant.io/t/philips-smart-heaters-cx3120-cx5120-local-control-via-coap/1038334).
+
+Please continue to use GitHub issues for bug reports and specific feature requests.
+
 ## Troubleshooting
 
 ### Cannot Connect to Heater
