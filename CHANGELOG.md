@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.10.0-rc.1] - 2026-12-13
+
+### Added
+- **Boost button**: Switch to Auto and set the target to the room temperature plus a configurable offset.
+- **Show Boost in Climate Presets**: Opt in to showing Boost in the climate dropdown. Climate presets have distinct icons.
+
+### Changed
+- Boost replaces the integration's Auto+ shortcut. Existing `auto_plus` automation calls and saved settings still work. Boost remains available as a default Heat preset, and Low is the default when no preference is saved.
+
 ## [1.9.1] - 2026-11-05
 
 ### Fixed
