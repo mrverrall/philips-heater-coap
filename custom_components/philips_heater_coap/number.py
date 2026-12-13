@@ -30,15 +30,15 @@ async def async_setup_entry(
     device_id = entry.data.get("device_id", entry.entry_id)
 
     async_add_entities([
-        AutoPlusOffsetNumber(coordinator, entry, host, name, model, device_id),
+        BoostOffsetNumber(coordinator, entry, host, name, model, device_id),
     ])
 
 
-class AutoPlusOffsetNumber(NumberEntity):
-    """Number entity for setting Auto+ temperature offset."""
+class BoostOffsetNumber(NumberEntity):
+    """Number entity for setting Boost temperature offset."""
 
     _attr_has_entity_name = True
-    _attr_name = "Auto+ temperature offset"
+    _attr_name = "Boost temperature offset"
     _attr_icon = "mdi:thermometer-plus"
     _attr_entity_category = EntityCategory.CONFIG
     _attr_native_unit_of_measurement = "°C"
@@ -49,7 +49,7 @@ class AutoPlusOffsetNumber(NumberEntity):
 
     entity_description = EntityDescription(
         key="auto_plus_offset",
-        name="Auto+ temperature offset",
+        name="Boost temperature offset",
         icon="mdi:thermometer-plus",
     )
 
@@ -84,11 +84,11 @@ class AutoPlusOffsetNumber(NumberEntity):
 
     @property
     def native_value(self) -> float:
-        """Return the current Auto+ offset."""
+        """Return the current Boost offset."""
         return self._entry.options.get(CONF_AUTO_PLUS_OFFSET, DEFAULT_AUTO_PLUS_OFFSET)
 
     async def async_set_native_value(self, value: float) -> None:
-        """Update the Auto+ offset."""
+        """Update the Boost offset."""
         new_options = {**self._entry.options, CONF_AUTO_PLUS_OFFSET: int(value)}
         self.hass.config_entries.async_update_entry(self._entry, options=new_options)
 

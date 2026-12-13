@@ -72,11 +72,11 @@ HEATING_ACTION_MAP = {
     65: HVACAction.HEATING,  # Strong heating
     66: HVACAction.HEATING,  # Low heating
     67: HVACAction.HEATING,  # Medium heating
-    -16: HVACAction.IDLE,    # Auto+ reached target, idle
+    -16: HVACAction.IDLE,    # Auto reached target, idle
 }
 
 HEATING_INTENSITY_MAP = {
-    -16: "Not Heating",    # Auto+ reached target, idle
+    -16: "Not Heating",    # Auto reached target, idle
     0: "Not Heating",      # Fan only
     65: "High",
     66: "Low",
@@ -100,7 +100,8 @@ PRESET_MEDIUM = "medium"
 PRESET_HIGH = "high"
 PRESET_AUTO = "auto"
 PRESET_FAN = "fan"
-PRESET_AUTO_PLUS = "auto_plus"
+PRESET_BOOST = "boost"
+PRESET_AUTO_PLUS = "auto_plus"  # Legacy automation alias for Boost.
 
 PRESET_MODES = {
     PRESET_LOW: {PhilipsApi.OPERATING_MODE: 66},
@@ -108,16 +109,18 @@ PRESET_MODES = {
     PRESET_HIGH: {PhilipsApi.OPERATING_MODE: 65},
     PRESET_AUTO: {PhilipsApi.OPERATING_MODE: 0},
     PRESET_FAN: {PhilipsApi.OPERATING_MODE: -127},
-    # AUTO_PLUS is handled specially in climate.py
+    # Boost and its legacy alias are one-shot shortcuts handled in boost.py.
 }
 
 # Configuration options
 CONF_DEFAULT_HEAT_PRESET = "default_heat_preset"
 CONF_AUTO_PLUS_OFFSET = "auto_plus_offset"
+CONF_SHOW_BOOST_PRESET = "show_boost_preset"
 
 # Default values for options
 DEFAULT_HEAT_PRESET = PRESET_LOW
 DEFAULT_AUTO_PLUS_OFFSET = 2
+DEFAULT_SHOW_BOOST_PRESET = False
 
 # Temperature limits
 MIN_TEMP = 1

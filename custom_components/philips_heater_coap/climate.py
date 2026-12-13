@@ -24,11 +24,12 @@ from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.entity import DeviceInfo
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
+from .boost import async_boost
 from .const import (
-    CONF_AUTO_PLUS_OFFSET,
     CONF_DEFAULT_HEAT_PRESET,
-    DEFAULT_AUTO_PLUS_OFFSET,
+    CONF_SHOW_BOOST_PRESET,
     DEFAULT_HEAT_PRESET,
+    DEFAULT_SHOW_BOOST_PRESET,
     DOMAIN,
     HEATING_ACTION_MAP,
     MAX_TEMP,
@@ -36,6 +37,7 @@ from .const import (
     PhilipsApi,
     PRESET_AUTO,
     PRESET_AUTO_PLUS,
+    PRESET_BOOST,
     PRESET_FAN,
     PRESET_HIGH,
     PRESET_LOW,
@@ -82,6 +84,7 @@ class PhilipsHeaterClimate(ClimateEntity):
     _attr_swing_modes = [SWING_ON, SWING_OFF]
     _attr_has_entity_name = True
     _attr_name = None  # Use device name
+    _attr_translation_key = "heater"
 
     def __init__(self, coordinator, entry: ConfigEntry, host: str, device_name: str, model: str, device_id: str) -> None:
         """Initialize the climate device."""
@@ -94,7 +97,7 @@ class PhilipsHeaterClimate(ClimateEntity):
         self._remove_listener = None
 
         self._model_config = coordinator.model_config
-        self._attr_preset_modes = [PRESET_LOW, PRESET_MEDIUM, PRESET_HIGH, PRESET_AUTO, PRESET_FAN, PRESET_AUTO_PLUS]
+        self._attr_preset_modes = [PRESET_LOW, PRESET_MEDIUM, PRESET_HIGH, PRESET_AUTO, PRESET_FAN, PRESET_BOOST, PRESET_AUTO_PLUS]
         if not self._model_config["supports_medium_heat"]:
             self._attr_preset_modes.remove(PRESET_MEDIUM)
 
@@ -124,6 +127,20 @@ class PhilipsHeaterClimate(ClimateEntity):
     def _handle_coordinator_update(self) -> None:
         """Handle updated data from the coordinator."""
         self.async_write_ha_state()
+
+    @property
+    def capability_attributes(self) -> dict[str, Any]:
+        """Advertise device presets while retaining shortcut service compatibility."""
+        attrs = dict(super().capability_attributes or {})
+        # HA validates service calls against preset_modes. Only filter the list
+        # published to dashboards, so existing auto_plus automations still work.
+        hidden_presets = {PRESET_AUTO_PLUS}
+        if not self._entry.options.get(CONF_SHOW_BOOST_PRESET, DEFAULT_SHOW_BOOST_PRESET):
+            hidden_presets.add(PRESET_BOOST)
+        attrs["preset_modes"] = [
+            mode for mode in self.preset_modes if mode not in hidden_presets
+        ]
+        return attrs
 
     @property
     def available(self) -> bool:
@@ -253,24 +270,12 @@ class PhilipsHeaterClimate(ClimateEntity):
             # Use configured default heat preset
             default_preset = self._entry.options.get(CONF_DEFAULT_HEAT_PRESET, DEFAULT_HEAT_PRESET)
             await self.async_set_preset_mode(default_preset)
-            await self.async_turn_on()
 
     async def async_set_preset_mode(self, preset_mode: str) -> None:
         """Set preset mode."""
-        if preset_mode == PRESET_AUTO_PLUS:
-            # Auto+ mode: set to auto and raise target temp by configured offset
-            offset = self._entry.options.get(CONF_AUTO_PLUS_OFFSET, DEFAULT_AUTO_PLUS_OFFSET)
-            current_temp = self.current_temperature
-            if current_temp is not None:
-                target = int(current_temp) + offset
-                target = max(self._attr_min_temp, min(target, self._attr_max_temp))
-                await self._coordinator.async_set_control_values({
-                    PhilipsApi.OPERATING_MODE: 0,  # Auto mode
-                    PhilipsApi.TARGET_TEMP: target,
-                })
-            else:
-                # Fallback to regular auto if no current temperature
-                await self._coordinator.async_set_control_values({PhilipsApi.OPERATING_MODE: 0})
+        if preset_mode in (PRESET_BOOST, PRESET_AUTO_PLUS):
+            await async_boost(self._coordinator, self._entry)
+            return
         elif preset_mode in PRESET_MODES:
             await self._coordinator.async_set_control_values(PRESET_MODES[preset_mode])
         else:

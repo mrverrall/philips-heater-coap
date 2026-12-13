@@ -33,7 +33,7 @@ from .helpers import (
 
 _LOGGER = logging.getLogger(__name__)
 
-PLATFORMS = [Platform.CLIMATE, Platform.SELECT, Platform.NUMBER, Platform.SENSOR]
+PLATFORMS = [Platform.CLIMATE, Platform.SELECT, Platform.NUMBER, Platform.SENSOR, Platform.BUTTON]
 STORAGE_VERSION = 1
 STORAGE_KEY = "philips_heater_coap"
 IDLE_TICKLE_AFTER = 45  # seconds without any update before nudging the device with a tickle

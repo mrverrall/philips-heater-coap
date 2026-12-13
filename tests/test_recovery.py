@@ -58,7 +58,7 @@ def load_integration() -> tuple[ModuleType, ModuleType, ModuleType]:
     module("homeassistant")
     module("homeassistant.config_entries", ConfigFlow=ConfigFlow, ConfigEntry=object)
     module("homeassistant.const", CONF_HOST="host", CONF_NAME="name",
-           Platform=SimpleNamespace(CLIMATE="climate", SELECT="select", NUMBER="number", SENSOR="sensor"))
+           Platform=SimpleNamespace(CLIMATE="climate", SELECT="select", NUMBER="number", SENSOR="sensor", BUTTON="button"))
     module("homeassistant.core", HomeAssistant=object, callback=lambda func: func)
     module("homeassistant.exceptions", HomeAssistantError=RuntimeError)
     module("homeassistant.data_entry_flow", AbortFlow=AbortFlow, FlowResult=dict)
