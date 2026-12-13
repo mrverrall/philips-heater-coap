@@ -121,6 +121,6 @@ class ShowBoostPresetSelect(SelectEntity):
         return STATE_ON if shown else STATE_OFF
 
     async def async_select_option(self, option: str) -> None:
-        """Save the setting and let the entry update listener reload it."""
+        """Save Boost visibility for the climate entity to apply."""
         new_options = {**self._entry.options, CONF_SHOW_BOOST_PRESET: option == STATE_ON}
         self.hass.config_entries.async_update_entry(self._entry, options=new_options)

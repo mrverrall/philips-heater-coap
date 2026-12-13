@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- Keep the heater connected when changing the Boost temperature offset, default Heat preset, or Boost visibility.
+
 ## [1.10.0-rc.1] - 2026-12-13
 
 ### Added

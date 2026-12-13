@@ -138,7 +138,6 @@ class BoostTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(offset._attr_name, "Boost temperature offset")
 
     async def test_boost_visibility_is_opt_in_and_preserves_legacy_calls(self) -> None:
-        self.entry.options[const.CONF_DEFAULT_HEAT_PRESET] = const.PRESET_HIGH
         update = Mock(side_effect=lambda entry, *, options: setattr(entry, "options", options))
         hass = SimpleNamespace(
             data={const.DOMAIN: {self.entry.entry_id: self.coordinator}},
@@ -148,24 +147,54 @@ class BoostTests(unittest.IsolatedAsyncioTestCase):
         await select.async_setup_entry(hass, self.entry, add)
         default_heat, visibility = add.call_args.args[0]
         self.assertEqual(visibility._attr_device_info, default_heat._attr_device_info)
+        default_heat.hass = hass
         visibility.hass = hass
+        offset = number.BoostOffsetNumber(
+            self.coordinator, self.entry, "192.0.2.1", "Heater", "CX3120", "heater"
+        )
+        offset.hass = hass
+        remove_option_listener = Mock()
+        self.entry.add_update_listener = Mock(return_value=remove_option_listener)
+        self.entity.async_on_remove = Mock()
+        # Inspect the attributes published by a state write, even without a device update.
+        published: list[list[str]] = []
+        self.entity.async_write_ha_state = Mock(side_effect=lambda: published.append(
+            self.entity.capability_attributes["preset_modes"]
+        ))
+        await self.entity.async_added_to_hass()
+        self.entity.async_on_remove.assert_any_call(remove_option_listener)
+        update_listener = self.entry.add_update_listener.call_args.args[0]
         self.assertEqual(visibility.current_option, "off")
         self.assertNotIn(const.PRESET_BOOST, self.entity.capability_attributes["preset_modes"])
+
+        await default_heat.async_select_option(const.PRESET_BOOST)
+        await update_listener(hass, self.entry)
+        await offset.async_set_native_value(3)
+        await update_listener(hass, self.entry)
+        self.assertEqual(default_heat.current_option, const.PRESET_BOOST)
+        self.assertEqual(offset.native_value, 3)
+        self.assertEqual(published, [])
+        self.coordinator.async_set_control_values.assert_not_awaited()
 
         await visibility.async_select_option("on")
+        await update_listener(hass, self.entry)
         self.assertEqual(visibility.current_option, "on")
-        presets = self.entity.capability_attributes["preset_modes"]
+        presets, = published
         self.assertIn(const.PRESET_BOOST, presets)
         self.assertNotIn(const.PRESET_AUTO_PLUS, presets)
-        self.assertEqual(default_heat.current_option, const.PRESET_HIGH)
+        self.coordinator.async_set_control_values.assert_not_awaited()
+        await self.entity.async_set_hvac_mode(climate.HVACMode.HEAT)
         await self.entity.async_handle_set_preset_mode_service(const.PRESET_AUTO_PLUS)
-        self.coordinator.async_set_control_values.assert_any_await(
-            {api.OPERATING_MODE: 0, api.TARGET_TEMP: 20}
-        )
+        self.assertEqual(self.coordinator.async_set_control_values.await_args_list, [
+            call({api.OPERATING_MODE: 0, api.TARGET_TEMP: 21}), call({api.POWER: 1}),
+            call({api.OPERATING_MODE: 0, api.TARGET_TEMP: 21}), call({api.POWER: 1}),
+        ])
 
         await visibility.async_select_option("off")
+        await update_listener(hass, self.entry)
         self.assertEqual(visibility.current_option, "off")
-        self.assertNotIn(const.PRESET_BOOST, self.entity.capability_attributes["preset_modes"])
+        self.assertEqual(len(published), 2)
+        self.assertNotIn(const.PRESET_BOOST, published[-1])
 
     async def test_button_setup_and_listener_cleanup(self) -> None:
         add = Mock()

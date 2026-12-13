@@ -94,7 +94,7 @@ class PhilipsHeaterClimate(ClimateEntity):
         self._model = model
         self._device_id = device_id
         self._attr_unique_id = f"{device_id}_climate"
-        self._remove_listener = None
+        self._show_boost_preset = entry.options.get(CONF_SHOW_BOOST_PRESET, DEFAULT_SHOW_BOOST_PRESET)
 
         self._model_config = coordinator.model_config
         self._attr_preset_modes = [PRESET_LOW, PRESET_MEDIUM, PRESET_HIGH, PRESET_AUTO, PRESET_FAN, PRESET_BOOST, PRESET_AUTO_PLUS]
@@ -115,13 +115,16 @@ class PhilipsHeaterClimate(ClimateEntity):
         )
 
     async def async_added_to_hass(self) -> None:
-        """When entity is added to hass."""
-        self._remove_listener = self._coordinator.async_add_listener(self._handle_coordinator_update)
+        """Listen for heater state and Boost visibility changes."""
+        self.async_on_remove(self._coordinator.async_add_listener(self._handle_coordinator_update))
+        self.async_on_remove(self._entry.add_update_listener(self._async_update_options))
 
-    async def async_will_remove_from_hass(self) -> None:
-        """When entity is removed from hass."""
-        if self._remove_listener:
-            self._remove_listener()
+    async def _async_update_options(self, hass: HomeAssistant, entry: ConfigEntry) -> None:
+        """Publish the new preset list when Boost visibility changes."""
+        show_boost = entry.options.get(CONF_SHOW_BOOST_PRESET, DEFAULT_SHOW_BOOST_PRESET)
+        if show_boost != self._show_boost_preset:
+            self._show_boost_preset = show_boost
+            self.async_write_ha_state()
 
     @callback
     def _handle_coordinator_update(self) -> None:
@@ -135,7 +138,7 @@ class PhilipsHeaterClimate(ClimateEntity):
         # HA validates service calls against preset_modes. Only filter the list
         # published to dashboards, so existing auto_plus automations still work.
         hidden_presets = {PRESET_AUTO_PLUS}
-        if not self._entry.options.get(CONF_SHOW_BOOST_PRESET, DEFAULT_SHOW_BOOST_PRESET):
+        if not self._show_boost_preset:
             hidden_presets.add(PRESET_BOOST)
         attrs["preset_modes"] = [
             mode for mode in self.preset_modes if mode not in hidden_presets

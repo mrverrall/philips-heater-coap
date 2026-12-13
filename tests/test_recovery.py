@@ -291,10 +291,11 @@ class RecoveryTests(unittest.IsolatedAsyncioTestCase):
         client.shutdown.assert_awaited_once()
         self.assertIsNone(coordinator._task)
 
-    async def test_offline_setup_loads_entities_and_registers_reload_listener(self) -> None:
+    async def test_offline_setup_reloads_for_ip_changes_but_not_local_options(self) -> None:
         heater = self.entry()
         heater.async_on_unload = Mock()
-        heater.add_update_listener = Mock(return_value=lambda: None)
+        remove_listener = Mock()
+        heater.add_update_listener = Mock(return_value=remove_listener)
         self.hass.data = {}
         self.manager.async_forward_entry_setups = AsyncMock()
         self.manager.async_unload_platforms = AsyncMock(return_value=True)
@@ -313,8 +314,21 @@ class RecoveryTests(unittest.IsolatedAsyncioTestCase):
                 coordinator = self.hass.data[const.DOMAIN][heater.entry_id]
                 self.assertFalse(coordinator.available)
                 self.assertIsNotNone(coordinator._task)
-                heater.add_update_listener.assert_called_once_with(integration.async_reload_entry)
-                await integration.async_reload_entry(self.hass, heater)
+                heater.add_update_listener.assert_called_once()
+                heater.async_on_unload.assert_called_once_with(remove_listener)
+                update_listener = heater.add_update_listener.call_args.args[0]
+                for key, value in (
+                    (const.CONF_AUTO_PLUS_OFFSET, 3),
+                    (const.CONF_DEFAULT_HEAT_PRESET, const.PRESET_BOOST),
+                    (const.CONF_SHOW_BOOST_PRESET, True),
+                ):
+                    self.manager.async_update_entry(heater, options={**heater.options, key: value})
+                    await update_listener(self.hass, heater)
+                self.manager.async_reload.assert_not_awaited()
+                self.assertIs(self.hass.data[const.DOMAIN][heater.entry_id], coordinator)
+
+                self.manager.async_update_entry(heater, data={**heater.data, "host": self.discovery.ip})
+                await update_listener(self.hass, heater)
                 self.manager.async_reload.assert_awaited_once_with(heater.entry_id)
             finally:
                 await integration.async_unload_entry(self.hass, heater)

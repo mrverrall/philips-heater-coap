@@ -423,24 +423,25 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     hass.data.setdefault(DOMAIN, {})
     hass.data[DOMAIN][entry.entry_id] = coordinator
 
+    loaded_data = {**entry.data, CONF_HOST: host}
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
 
     # Backfill unique_id for entries added before DHCP discovery support
     if entry.unique_id is None and (raw_device_id := entry.data.get("device_id")):
         hass.config_entries.async_update_entry(entry, unique_id=raw_device_id)
 
-    entry.async_on_unload(entry.add_update_listener(async_reload_entry))
+    async def async_reload_on_data_change(hass: HomeAssistant, entry: ConfigEntry) -> None:
+        """Reload when setup data changes, such as a new DHCP address."""
+        if entry.data == loaded_data:
+            return
+        _LOGGER.debug(
+            "Entry data changed, requesting reload: entry_id=%s host=%s mac=%s",
+            entry.entry_id, entry.data.get(CONF_HOST), entry.data.get("mac"),
+        )
+        await hass.config_entries.async_reload(entry.entry_id)
 
+    entry.async_on_unload(entry.add_update_listener(async_reload_on_data_change))
     return True
-
-
-async def async_reload_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
-    """Reload config entry when options change."""
-    _LOGGER.debug(
-        "Entry update listener requesting reload: entry_id=%s host=%s mac=%s",
-        entry.entry_id, entry.data.get(CONF_HOST), entry.data.get("mac"),
-    )
-    await hass.config_entries.async_reload(entry.entry_id)
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
