@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.10.0] - 2026-12-13
+
+### Added
+- **Boost button**: Switch to Auto and set the target to the room temperature plus a configurable offset.
+- **Show Boost in Climate Presets**: Restore dropdown access to Boost from the heater's device page. Climate presets have distinct icons.
+
+### Changed
+- Boost replaces the integration's Auto+ shortcut. Existing `auto_plus` automation calls and saved settings still work. Boost can be chosen as the Default Heat Preset, which defaults to Low.
+
+### Fixed
+- Changing Boost settings or the default Heat preset no longer reloads the integration or interrupts the heater connection.
+
 ## [1.10.0-rc.2] - 2026-12-13
 
 ### Fixed
