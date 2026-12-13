@@ -22,7 +22,8 @@ This integration is developed and maintained in my spare time. If you find it us
 
 - 📡 **Automatic device discovery**: finds and tracks Philips heaters on your network automatically
 - 🌡️ **Climate entity support**: Home Assistant climate integration with multiple HVAC modes
-- 🎯 **Preset modes**: Low, High, Auto, Fan, and Auto+ with configurable temperature offset
+- 🎯 **Preset modes**: Low, High, Auto, Fan (plus Medium on CX3120)
+- 🚀 **Boost button**: switch to Auto and set the target to the room temperature plus an offset
 - 🔧 **Default heat preset option**: choose the preset used when switching to heat mode (useful for Matterbridge and other integrations that only support basic HVAC modes)
 - 💫 **Oscillation control**: swing mode support
 - 🔥 **Heating status sensors**: heating intensity, temperatures, and operating mode tracking
@@ -60,8 +61,11 @@ If it doesn't appear automatically, go to **Settings** → **Devices & Services*
 
 Once added, you can configure the heater via the entities on its device page in **Settings** → **Devices & Services**:
 
-- **Default Heat Preset**: which preset to apply when switching to heat mode (useful for Matterbridge and other integrations that only send heat/off). Options: low, high, auto, auto+, fan.
-- **Auto+ Temperature Offset**: how many degrees (1-10°C) above the current room temperature to target in Auto+ mode. For example, a 2°C offset at 18°C targets 20°C.
+- **Default Heat Preset** chooses what a Heat request applies. It defaults to Low and can be set to Boost.
+- **Show Boost in Climate Presets** adds Boost to the climate dropdown. Defaults to Off.
+- **Boost Temperature Offset** sets how many degrees Boost adds to the room temperature (1–10°C).
+
+Automations can call `climate.set_preset_mode` with `boost` or the legacy `auto_plus`.
 
 ## Requirements
 
@@ -75,8 +79,8 @@ The integration provides these entities:
 
 ### Climate Entity
 - **HVAC Modes**: Off, Heat, Auto, Fan Only
-- **Preset Modes**: Low, High, Auto, Auto+, Fan
-- **Target Temperature**: Set when in Auto or Auto+ mode
+- **Preset Modes**: Low, High, Auto, Fan (plus Medium on CX3120)
+- **Target Temperature**: Set when in Auto mode
 - **Oscillation**: Enable/disable swing mode
 - **Current Temperature**: Real-time room temperature
 
@@ -88,16 +92,12 @@ The integration provides these entities:
 - **IP Address**: Current IP address of the device (diagnostic)
 - **MAC Address**: Hardware MAC address, if captured at setup (diagnostic)
 
-### Configuration Entities
-- **Default Heat Preset**: Control preset used when switching to heat mode
-- **Auto+ Temperature Offset**: Set offset for Auto+ preset
-
 ### Intentionally Omitted Features
 
 Some controls available in the Philips app are deliberately not exposed because their firmware behaviour is ambiguous or inconsistent:
 
 - **Native device timer**: its action depends on whether the heater is on or off when the timer is set, and cancellation behaviour differs between models. Use Home Assistant automations for scheduled power changes instead.
-- **Philips Auto+ AI**: this firmware-controlled adaptive mode is separate from this integration's Auto+ preset and can change heater behaviour in ways Home Assistant cannot represent. If Home Assistant is your primary controller, disable Auto+ AI in the Philips app. If left enabled, Home Assistant will still report observable device state changes, but it will not show that AI control is active or explain its autonomous adjustments.
+- **Philips Auto+ AI** runs in the heater firmware. Home Assistant reports the resulting heater state but cannot show when AI control is active or explain its adjustments. If Home Assistant is your primary controller, disable Auto+ AI in the Philips app.
 
 ## Community and discussion
 
