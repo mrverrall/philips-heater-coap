@@ -250,7 +250,10 @@ class PhilipsHeaterClimate(ClimateEntity):
         return status.get(PhilipsApi.POWER) == 1
 
     async def async_set_temperature(self, **kwargs: Any) -> None:
-        """Set new target temperature."""
+        """Set new target temperature and optional HVAC mode."""
+        if (hvac_mode := kwargs.get("hvac_mode")) is not None:
+            await self.async_set_hvac_mode(hvac_mode)
+
         if (temp := kwargs.get(ATTR_TEMPERATURE)) is None:
             return
 
