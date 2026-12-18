@@ -103,7 +103,13 @@ Some controls available in the Philips app are deliberately not exposed because 
 
 For general discussion, feedback and sharing automations, join the [Home Assistant Community thread](https://community.home-assistant.io/t/philips-smart-heaters-cx3120-cx5120-local-control-via-coap/1038334).
 
-Please continue to use GitHub issues for bug reports and specific feature requests.
+### Contributing
+
+This integration is independently maintained and does not currently accept external pull requests.
+
+The integration relies on a reverse-engineered protocol, so changes often need testing on a physical heater. Simulated tests can verify which commands the integration sends, but they can't always predict how the heater will respond.
+
+Bug reports, feature suggestions, diagnostic information and feedback from testing on your heater are always welcome through [GitHub Issues](https://github.com/mrverrall/philips-heater-coap/issues). Published issues also serve as the project's development roadmap.
 
 ## Troubleshooting
 
